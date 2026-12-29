@@ -136,6 +136,7 @@ fn foo() {
         let y = &mut x;       // type: &mut i32
         //x = 4;              // Error - x has been borrowed
         //println!("{}", x);  // Error - requires borrowing x
+        println!("{}", y);    // Keep the mutable borrow in use until here.
     }
     x = 4;                    // OK - y no longer exists
 }
