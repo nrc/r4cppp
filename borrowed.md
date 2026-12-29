@@ -141,9 +141,9 @@ fn foo() {
 }
 ```
 
-Unlike C++, Rust won't automatically reference a value for you. So if a function
-takes a parameter by reference, the caller must reference the actual parameter.
-However, pointer types will automatically be converted to a reference:
+When passing an argument to a function that takes a reference, you need to
+borrow the value. This also applies to a `Box<T>`. Since `Box<T>` implements
+`Deref`, Rust can coerce a borrowed `&Box<T>` to `&T`.
 
 ```rust
 fn foo(x: &i32) { ... }
@@ -151,8 +151,8 @@ fn foo(x: &i32) { ... }
 fn bar(x: i32, y: Box<i32>) {
     foo(&x);
     // foo(x);   // Error - expected &i32, found i32
-    foo(y);      // Ok
-    foo(&*y);    // Also ok, and more explicit, but not good style
+    foo(&y);     // &Box<i32> coerces to &i32
+    foo(&*y);    // Explicitly dereference the box, then borrow the i32
 }
 ```
 
