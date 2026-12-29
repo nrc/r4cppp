@@ -73,58 +73,44 @@ example, you use `a.len()`.
 
 ## Slices
 
-A slice in Rust is just an array whose length is not known at compile time. The
-syntax of the type is just like a fixed length array, except there is no length:
-e.g., `[i32]` is a slice of 32 bit integers (with no statically known length).
+A slice `[T]` is a dynamically sized sequence of contiguous elements of type
+`T`. Its length is not part of its type. A reference to a slice, `&[T]`, lets
+you borrow all or part of an array or vector without copying the elements.
+For a C++ programmer, a useful analogy is a `std::span<const T>` with dynamic
+extent. Rust also checks how long the borrow is valid.
 
-There is a catch with slices: since the compiler must know the size of all
-objects in Rust, and it can't know the size of a slice, then we can never have a
-value with slice type. If you try and write `fn foo(x: [i32])`, for example, the
-compiler will give you an error.
+For example, a function taking `&[i32]` can accept both of these views:
 
-So, you must always have pointers to slices (there are some very technical
-exceptions to this rule so that you can implement your own smart pointers, but
-you can safely ignore them for now). You must write `fn foo(x: &[i32])` (a
-borrowed reference to a slice) or `fn foo(x: *mut [i32])` (a mutable raw pointer
-to a slice), etc.
+```rust
+fn first(xs: &[i32]) -> Option<&i32> {
+    xs.first()
+}
+
+let numbers = [10, 20, 30];
+assert_eq!(first(&numbers), Some(&10));
+assert_eq!(first(&numbers[1..]), Some(&20));
+```
+
+The compiler needs to know the size of each argument passed by value.
+Writing `fn foo(x: [i32])` fails because `[i32]` is unsized, whereas
+`fn foo(x: &[i32])` works because the reference has a known size.
 
 The simplest way to create a slice is by coercion. There are far fewer implicit
 coercions in Rust than there are in C++. One of them is the coercion from fixed
-length arrays to slices. Since slices must be pointer values, this is
-effectively a coercion between pointers. For example, we can coerce `&[i32; 4]`
-to `&[i32]`, e.g.,
+length array references to slice references. For example, we can coerce
+`&[i32; 4]` to `&[i32]`:
 
 ```rust
 let a: &[i32] = &[1, 2, 3, 4];
 ```
 
-Here the right hand side is a fixed length array of length four, allocated on
-the stack. We then take a reference to it (type `&[i32; 4]`). That reference is
-coerced to type `&[i32]` and given the name `a` by the let statement.
+Here the reference on the right has type `&[i32; 4]`. The compiler coerces
+it to `&[i32]` without moving the elements. The reference `a` carries both
+a pointer to the first element and the length, four. A reference to the
+subslice `&a[1..]` points to the second element and has length three.
 
-Again, access is just like C (using `[...]`), and access is bounds checked. You
-can also check the length yourself by using `len()`. So clearly the length of
-the array is known somewhere. In fact all arrays of any kind in Rust have known
-length, since this is essential for bounds checking, which is an integral part
-of memory safety. The size is known dynamically (as opposed to statically in the
-case of fixed length arrays), and we say that slice types are dynamically sized
-types (DSTs, there are other kinds of dynamically sized types too, they'll be
-covered elsewhere).
-
-Since a slice is just a sequence of values, the size cannot be stored as part of
-the slice. Instead it is stored as part of the pointer (remember that slices
-must always exist as pointer types). A pointer to a slice (like all pointers to
-DSTs) is a fat pointer - it is two words wide, rather than one, and contains the
-pointer to the data plus a payload. In the case of slices, the payload is the
-length of the slice.
-
-So in the example above, the pointer `a` will be 128 bits wide (on a 64 bit
-system). The first 64 bits will store the address of the `1` in the sequence
-`[1, 2, 3, 4]`, and the second 64 bits will contain `4`. Usually, as a Rust
-programmer, these fat pointers can just be treated as regular pointers. But it
-is good to know about (it can affect the things you can do with casts, for
-example).
-
+You can query the length with `len()`. Indexing a slice with `[...]` checks
+the index against that length at run time.
 
 ### Slicing notation and ranges
 
